@@ -1201,7 +1201,7 @@ function starPath(r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI
 const short=(s,n)=>s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,'')+'…':s;
 function renderMap(){if($('map').hidden)return;MO=model();const svg=$('skySvg');const r=$('sky').getBoundingClientRect();const W=Math.max(1,r.width),H=Math.max(1,r.height);
   svg.setAttribute('viewBox','0 0 '+W+' '+H);const F=firstInfo();let ds=MO.ds.slice();
-  const top=44,bot=H-(F&&F.remembered===false?84:72);const start=F&&F.remembered===false?{k:'start',id:'start'}:null;
+  const top=44,bot=H-(F&&F.remembered===false?124:116);const start=F&&F.remembered===false?{k:'start',id:'start'}:null;
   const maxN=Math.max(3,Math.floor((bot-top)/34)+1);let hiddenN=0;
   if(ds.length+(start?1:0)>maxN){const fs=ds.find(d=>d.firstSample);const keep=maxN-(start?1:0)-(fs?1:0);const newest=ds.filter(d=>d!==fs).slice(-keep);
     hiddenN=ds.length-newest.length-(fs?1:0);ds=(fs?[fs]:[]).concat(newest);}
@@ -1216,7 +1216,7 @@ function renderMap(){if($('map').hidden)return;MO=model();const svg=$('skySvg');
   ents.sort((a,b)=>b.ds.length-a.ds.length);
   const LEFT=new Set(['people','feelings','dreamsigns']);const cap=Math.max(3,Math.floor((bot-top+20)/24));
   const cols={L:ents.filter(x=>LEFT.has(x.en.kind)||x.en.sign).slice(0,cap),R:ents.filter(x=>!(LEFT.has(x.en.kind)||x.en.sign)).slice(0,cap)};
-  for(const side of ['L','R']){const c=cols[side];c.forEach(x=>{x.ty=x.ds.reduce((s,d)=>s+pos.get(d.id).y,0)/x.ds.length;x.x=side==='L'?16:W-16;x.side=side;});
+  for(const side of ['L','R']){const c=cols[side];c.forEach(x=>{x.ty=x.ds.reduce((s,d)=>s+pos.get(d.id).y,0)/x.ds.length;x.x=side==='L'?28:W-28;x.side=side;});
     c.sort((a,b)=>a.ty-b.ty);let y=top-10;for(const x of c){x.y=Math.max(x.ty,y);y=x.y+24;}
     let over=c.length?c[c.length-1].y-(bot+10):0;if(over>0)for(let i=c.length-1;i>=0;i--){c[i].y-=over;if(i>0&&c[i-1].y>c[i].y-24){over=c[i-1].y-(c[i].y-24);}else break;}}
   const shown=[...cols.L,...cols.R];
