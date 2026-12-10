@@ -45,7 +45,7 @@ Fourteen badges, from First Light to First Lucid and Held It. Rules and image sl
 | reference/ | timeline, milestones, why people quit, first week, techniques, safety, badges |
 
 ## Extra: Duerma's companion app
-Not part of the planner the brief asks for. `extras/duerma-app.html` is a one-page phone app that pairs with it: Duerma's reality-check reminders through the day ("Is this a dream?") and a dream journal on paper, with typing, voice, freehand drawing, cloud-shaped text bubbles and pictures. Open it in Chrome on your phone: **https://cclabs.build/duerma** Everything stays on the device; nothing is uploaded. Reminders only arrive while the page is open or in the background.
+Not part of the planner the brief asks for. `extras/duerma-app.html` is a one-page phone app that pairs with it: Duerma's reality-check reminders through the day ("Is this a dream?") and a dream journal on paper, with typing, voice, freehand drawing, cloud-shaped text bubbles and pictures. Its first screen is Duerma's first question, your last dream, and **Dream sky** draws every dream you log as a graph: lucid dreams as gold stars, with the people, places and things that keep coming back. Open it in Chrome on your phone: **https://cclabs.build/duerma** Everything stays on the device; nothing is uploaded. Reminders only arrive while the page is open or in the background.
 
 Already keep dreams in a notes app? **Import a dream** brings them in: set the date on the calendar (slide to the month, flip 19 or 20 and type the year), then paste, say it, or bring a .txt or .md file. It lands in the journal on that date.
 
