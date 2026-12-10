@@ -4,6 +4,8 @@
 
 **Your guide is Duerma.** She asks the questions, builds the plan, and checks in with one question all week: *Is this a dream?*
 
+▶ **[Hear Duerma say hello](images/duerma-says-hello.mp4)** (7 seconds, sound on): *"Buenas noches, mi amor. Is this a dream? Look at your hands."*
+
 A planner for one goal: **your first lucid dream, or your first one that lasts, within about 12 weeks.**
 
 ## Who it's for
