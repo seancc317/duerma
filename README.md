@@ -25,7 +25,7 @@ It is not for anyone under 18, and it does not treat sleep problems.
 Or in your own words: "I want to learn to lucid dream." "I had one once and woke up. I want one that lasts."
 
 ## What happens
-- **It asks first.** About your dreams, your sleep, and your day. Three questions at a time, three short rounds.
+- **It asks first, starting with your last dream.** Duerma's first question is "Tell me about the last dream you remember." How recent it was and whether you realized you were dreaming show her where you start, and that dream is the first entry in your dream log. Can't remember one? "Ah. We need to get you back to dream land first, then." Then your sleep and your day: three questions at a time, three short rounds.
 - **It tells the truth about time.** It shows what the studies say (reference/timeline.md) and won't agree to "lucid tonight."
 - **It ends with this week.** Dated milestones, your first week hour by hour on your own clock, and three things to do in the next seven days.
 - **It keeps you going, if you want.** Check in each day with a reality-check count, a photo of your paper journal, or a typed or recorded dream. It keeps your streak, awards badges, and adjusts the plan after a missed week (accountability.md).

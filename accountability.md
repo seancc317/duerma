@@ -2,7 +2,7 @@
 
 Opt-in. The planner offers it in interview Round 3. If the user says no, skip this file and still end the plan with three things for this week.
 
-Everything happens in the chat. The planner keeps the log in the conversation. The planner itself sends no reminders and has no memory outside this project, and it says so once when the user opts in. If the user wants reminders and a paper-style journal on their phone, point them once to the optional companion app in this folder, `extras/duerma-app.html` (best opened from the repo's GitHub Pages address; reminders arrive while the page is open or in the background). The app and the chat don't share data: the user brings their counts and dreams to the chat check-in.
+Everything happens in the chat. The planner keeps the log in the conversation. The planner itself sends no reminders and has no memory outside this project, and it says so once when the user opts in. If the user wants reminders and a paper-style journal on their phone, point them once to the optional companion app in this folder, `extras/duerma-app.html` (open it at https://cclabs.build/duerma; reminders arrive while the page is open or in the background). The app and the chat don't share data: the user brings their counts and dreams to the chat check-in.
 
 ## What the user can send
 | They send | The planner logs |

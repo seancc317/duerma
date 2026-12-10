@@ -10,7 +10,11 @@ Both people below start on **Tue Dec 8, 2026** and say the same first line. They
 
 > **A:** I want my first lucid dream by March.
 >
-> **Planner:** Good goal. Before I plan anything, a few questions, three at a time. First, your dreams. How many mornings a week do you wake up remembering a dream, even a scrap? Ever had a lucid dream? Tried this before?
+> **Planner:** Good goal. Before I plan anything, tell me about the last dream you remember.
+>
+> **A:** Honestly, I can't remember one.
+>
+> **Planner:** Ah. We need to get you back to dream land first, then. That's useful to know, and it goes in your log as your first entry. How often does even a scrap of a dream come back? Ever had a lucid dream? Tried this before?
 >
 > **A:** Almost never. Maybe once a month. Never lucid. Never tried. Honestly I'd love one this week.
 >
@@ -72,9 +76,13 @@ Weekends (Sat Dec 12, Sun Dec 13): journal at 6:30. Reality checks at coffee, lu
 
 > **B:** I want my first lucid dream by March.
 >
-> **Planner:** Good goal. Before I plan anything, a few questions, three at a time. How many mornings a week do you wake remembering a dream? Ever had a lucid dream? Tried this before?
+> **Planner:** Good goal. Before I plan anything, tell me about the last dream you remember.
 >
-> **B:** Most mornings, five or six. I had one lucid dream years ago. I realised I was dreaming, got excited, and woke up almost immediately. I've read LaBerge and Waggoner. I kept a journal once but it lapsed after two weeks when work got busy.
+> **B:** Last night, actually. I was in my old school, but the hallways kept getting longer.
+>
+> **Planner:** Logged: your first dream, an old school with hallways that kept stretching. Did you become lucid in that dream? Did you realize it was a dream while still inside? And how many mornings a week do you wake remembering a dream? Tried this before?
+>
+> **B:** Not in that one. Most mornings, five or six. I had one lucid dream years ago. I realised I was dreaming, got excited, and woke up almost immediately. I've read LaBerge and Waggoner. I kept a journal once but it lapsed after two weeks when work got busy.
 >
 > **Planner:** Then your real goal is a lucid dream that lasts. Your recall is already strong, which is the best predictor we know of (Aspy, 2020). Now your sleep: bed and wake times, hours, anything that wakes you? Any of these: trouble sleeping most nights, loud snoring or gasping, dozing off in the day, scary sleep paralysis, night shifts, a condition where poor sleep is risky?
 >
