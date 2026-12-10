@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#1d1730">
-<title>Duerma</title>
+<title>Duerma · dream sky</title>
 <link rel="icon" href="data:,">
 <!--
-  Duerma v1 (2026-12-09). The app half of "Lucid by March" (Comp 18). Two things only: reality checks from Duerma and
-  a paper dream journal. All data stays on the device (IndexedDB + localStorage).
+  Duerma v3 draft (2026-12-10), built from the approved Comp 18 app (extras/duerma-app.html, journal + import).
+  Adds: the first question ("Tell me about the last dream you remember."), the dream sky (an on-device dream graph),
+  dream files (05_ARTIFACTS/duerma-app-v3-20261210/DREAM-FILE-SPEC.md), a dreamer-confirmed ontology and Export for
+  Duerma. Same storage as the approved app (IndexedDB 'duerma' + localStorage 'duerma.*'), so its entries show here.
   Board patterns (pen stroke capture with quadratic smoothing, tap-vs-drag 10 px threshold, snapshot undo, fresh
   pointer state on the primary finger).
 -->
@@ -294,6 +296,151 @@ body.importing #bookwrap{margin:10px}
   #impText{height:120px;min-height:120px}
 }
 
+/* ---------- v3: the row under "Write last night's dream" ---------- */
+#rowBtns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-4px 16px 10px}
+#rowBtns #impBtn{margin:0;font-size:14px;padding:0 6px}
+#mapBtn{min-height:44px;border-radius:12px;font:600 15px/1 var(--serif);font-style:italic;color:var(--gold2);display:flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(160deg,#2f2550,#211a3a);border:1px solid rgba(217,180,106,.6);box-shadow:0 2px 6px rgba(30,20,50,.3)}
+#mapBtn svg{width:18px;height:18px}
+
+/* ---------- v3: lucid + recall + dream file on each dream page ---------- */
+#meta{flex:none;display:flex;align-items:center;gap:4px;padding:2px 6px;border-bottom:1px solid rgba(84,110,160,.14)}
+#lucidT{min-height:44px;padding:0 12px 0 8px;border-radius:22px;display:flex;align-items:center;gap:6px;font:600 13px/1 var(--ui);color:var(--ink2);border:1px solid rgba(42,47,82,.18)}
+#lucidT svg{width:20px;height:20px}
+#lucidT[aria-pressed=true]{background:#2a2f52;color:var(--gold2);border-color:#2a2f52}
+#lucidT[aria-pressed=true] svg path{fill:var(--gold2)}
+#recall{flex:1;display:flex;justify-content:center;align-items:center;min-width:0}
+#recall button{width:30px;height:44px;display:grid;place-items:center}
+#recall button i{width:13px;height:13px;border-radius:50%;border:1.5px solid #6a4f3a;display:block}
+#recall button.on i{background:#6a4f3a}
+#recallL{font:600 11px/1 var(--ui);color:var(--ink2);margin-right:2px}
+#dfBtn{min-height:44px;padding:0 10px;border-radius:22px;font:600 13px/1 var(--ui);color:#6a4f3a;border:1px solid rgba(160,120,60,.45);background:rgba(217,180,106,.14)}
+
+/* ---------- v3: the dream sky (the graph) ---------- */
+body.mapping #top{display:none}
+body.mapping #bookwrap{margin:10px}
+#map{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapH{flex:1;min-width:0;text-align:center;font:600 19px/1.1 var(--serif);color:#6a4f3a;white-space:nowrap}
+#mapExp{font:600 13px/1 var(--ui)!important;color:#6a4f3a!important;border:1px solid rgba(160,120,60,.45)!important;background:rgba(217,180,106,.14)!important}
+#mapMain{flex:1;min-height:0;display:flex;flex-direction:column}
+#sky{position:relative;flex:1;min-height:0;margin:6px 8px 0;border-radius:16px;overflow:hidden;
+  background:
+    radial-gradient(1.5px 1.5px at 18% 12%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 78% 8%,#fff8 50%,transparent 51%),
+    radial-gradient(1px 1px at 62% 30%,#fff6 50%,transparent 51%),radial-gradient(1.5px 1.5px at 8% 54%,#fff6 50%,transparent 51%),
+    radial-gradient(1px 1px at 90% 64%,#fff5 50%,transparent 51%),radial-gradient(1px 1px at 40% 82%,#fff5 50%,transparent 51%),
+    radial-gradient(ellipse 90% 40% at 50% 108%,rgba(201,138,154,.38),transparent 70%),
+    radial-gradient(ellipse 70% 40% at 70% -6%,rgba(217,180,106,.18),transparent 70%),
+    linear-gradient(180deg,#171328 0%,#241b3c 55%,#3b2b55 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.45),inset 0 0 30px rgba(0,0,0,.35)}
+#skySvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+#skySvg text{font-family:var(--ui);pointer-events:none}
+#skySvg .lab{font:600 16px var(--hand);fill:#efe4cf}
+#skySvg .elab{font:600 11px var(--ui);fill:#e6dbf0;letter-spacing:.01em}
+#skySvg .dim{opacity:.22}
+#skyNote{position:absolute;left:12px;right:12px;top:10px;text-align:center;font:600 15px/1.2 var(--serif);font-style:italic;color:#d8cde6;pointer-events:none}
+#skyKey{position:absolute;left:8px;bottom:6px;display:flex;gap:10px;font:600 10.5px/1 var(--ui);color:#cbbfd8;pointer-events:none;flex-wrap:wrap;right:8px}
+#skyKey span{display:flex;align-items:center;gap:4px}
+#skyKey i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#mapPanel{flex:none;height:204px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px 14px 10px;color:var(--ink);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
+.ph1{font:600 22px/1.1 var(--hand);color:#3a2f55}
+.ph2{font:600 12px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:#8a6a4a;margin:10px 0 6px}
+.psub{font:500 15px/1.3 var(--serif);font-style:italic;color:#6a4f3a;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipb{min-height:36px;padding:0 12px;border-radius:18px;font:600 13px/1 var(--ui);color:#3a2f55;background:rgba(255,255,255,.5);border:1px solid rgba(110,80,40,.28);display:inline-flex;align-items:center;gap:6px}
+.chipb b{font-weight:600;color:#8a6a4a}
+.chipb i{width:9px;height:9px;border-radius:50%}
+.prow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pbtn{min-height:44px;padding:0 16px;border-radius:22px;font:600 14px/1 var(--ui);background:#2a2f52;color:var(--gold2)}
+.pbtn.soft{background:transparent;color:var(--ink2);border:1px solid rgba(42,47,82,.25)}
+.pbtn.kind{background:rgba(217,180,106,.18);color:#6a4f3a;border:1px solid rgba(160,120,60,.45)}
+.ask{border-radius:14px;background:rgba(255,255,255,.45);border:1px solid rgba(160,120,60,.4);padding:10px 12px;margin-bottom:6px}
+.ask .q{font:600 21px/1.15 var(--hand);color:#2a2f52}
+.dlist button{display:block;width:100%;text-align:left;min-height:40px;padding:6px 2px;border-bottom:1px solid rgba(84,110,160,.15);font:600 19px/1.1 var(--hand);color:var(--ink)}
+.dlist small{font:500 12px/1 var(--ui);color:var(--ink2);margin-left:6px}
+.badge{display:inline-block;font:600 11px/1 var(--ui);padding:4px 8px;border-radius:10px;background:#2a2f52;color:var(--gold2);vertical-align:middle;margin-left:4px}
+.badge.no{background:rgba(42,47,82,.1);color:var(--ink2)}
+.hist{font:12.5px/1.45 var(--ui);color:var(--ink2)}
+
+/* the held peek: a long press on a star shows its dream file while the finger stays down */
+#peek{position:fixed;left:14px;right:14px;top:50%;z-index:70;max-width:420px;margin:0 auto;transform:translateY(-50%) scale(.96);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;
+  border-radius:18px;background:#fbf5e8;color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.55);padding:14px 16px;max-height:70%;overflow:hidden}
+#peek.on{opacity:1;transform:translateY(-50%)}
+#peek .pt{font:600 24px/1.1 var(--hand);color:#3a2f55}
+#peek pre,#dfPre{font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#3a2f55;margin-top:8px}
+#peek .hint{font:12px/1 var(--ui);color:var(--ink2);margin-top:8px}
+
+/* the dream file card */
+#dfCard{padding:16px 16px 14px;display:flex;flex-direction:column;max-height:100%;overflow:hidden;background:#fbf5e8;color:var(--ink)}
+#dfCard h3{font:600 24px/1 var(--serif);color:#6a4f3a;padding-right:44px}
+#dfCard .flab{margin-top:10px}
+#dfTitle{width:100%;min-height:44px;border-radius:12px;border:1px solid rgba(110,80,40,.3);background:#fff;padding:0 12px;font:600 21px/1 var(--hand);color:var(--ink);outline:0}
+#dfScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;border-radius:12px;background:rgba(42,47,82,.05);padding:4px 10px 10px;
+  -webkit-user-select:text;user-select:text}
+#dfScroll *{-webkit-user-select:text;user-select:text}
+#dfClose{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#6a4f3a}
+#dfOv .card{max-height:calc(100% - 20px)}
+
+/* ---------- v3: the first question ---------- */
+#frOv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 14px);opacity:0;pointer-events:none;transition:opacity .4s;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 8%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 72% 5%,#fff9 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 24%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 30% 40%,#fff5 50%,transparent 51%),
+    radial-gradient(ellipse 80% 40% at 50% 0%,rgba(217,180,106,.18),transparent 70%),
+    radial-gradient(ellipse 90% 50% at 50% 105%,rgba(201,138,154,.30),transparent 70%),
+    linear-gradient(170deg,#241b3c 0%,#1d1730 50%,#171328 100%)}
+#frOv.on{opacity:1;pointer-events:auto}
+#fr{width:100%;max-width:440px;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+#frPor{flex:none;width:132px;height:170px;border-radius:66px 66px 18px 18px;padding:5px;animation:breathe 6.5s ease-in-out infinite;
+  background:linear-gradient(160deg,#f7e3ad,#b48a45 45%,#f2d89a 70%,#9d7537);transition:width .3s,height .3s}
+#frPor .arch{position:relative;width:100%;height:100%;border-radius:61px 61px 14px 14px;overflow:hidden;background:#2b2347}
+#frPor img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;opacity:0;transition:opacity .8s}
+#frPor img.ok{opacity:1}
+#fr.small #frPor{width:72px;height:92px;border-radius:36px 36px 11px 11px}
+#fr.small #frPor .arch{border-radius:32px 32px 8px 8px}
+#frName{flex:none;font:600 15px/1 var(--serif);font-style:italic;letter-spacing:.08em;color:#d8c9e6;margin-top:-4px}
+#frSay{flex:none;position:relative;width:100%;padding:16px 18px;border-radius:20px 20px 20px 6px;background:#fbf5e8;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#frSay .l1{font:600 30px/1.08 var(--hand);color:#2a2f52}
+#frSay .l2{font:600 22px/1.15 var(--hand);color:#5b4a7a;margin-top:8px}
+#frBody{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px}
+#frBody .grow{flex:1;min-height:0}
+.frBig{width:100%;min-height:60px;border-radius:18px;font:600 27px/1 var(--hand);display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px}
+.frBig.gold{background:linear-gradient(160deg,#e9c27a,#c98a9a);color:#2a1d36;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.frBig.cream{background:#f3e9d2;color:#2a2f52}
+.frBig.ghost{background:transparent;color:#e6dbf0;border:1.5px solid rgba(243,220,160,.45)}
+.frBig:disabled{opacity:.45}
+.frGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.frGrid .frBig{font-size:24px;min-height:58px}
+.frGrid .frBig.on{background:var(--gold2);color:#2a1d36}
+#frText{flex:1;min-height:90px;width:100%;resize:none;border:0;outline:0;border-radius:16px;color:var(--ink);font:400 24px/30px var(--hand);padding:8px 14px;
+  background:#f3ead6 repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--rule) 29px,var(--rule) 30px);background-attachment:local;background-position:0 8px;overscroll-behavior:contain;touch-action:pan-y}
+#frText::placeholder{color:rgba(42,47,82,.4)}
+.frRow{display:flex;gap:10px}
+.frRow .frBig{flex:1}
+#frVoice{flex:0 0 auto;width:auto;font-size:22px}
+#frVoice.rec{color:#ffb3c3;border-color:#ffb3c3}
+#frVoice svg{width:22px;height:22px}
+.frBack{align-self:center;min-height:44px;padding:0 18px;color:#b9abc9;font:600 14px/1 var(--ui)}
+.frFine{text-align:center;font:500 14px/1.35 var(--serif);font-style:italic;color:#cbbfd8}
+.frSpacer{flex:1;min-height:0}
+@media (orientation:landscape) and (max-height:600px){
+  #frOv{flex-direction:row;align-items:stretch;padding:12px 18px}
+  #fr{max-width:none;flex-direction:row;align-items:stretch;gap:18px}
+  #frLeft{flex:0 0 46%;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
+  #frPor{width:86px;height:110px;border-radius:43px 43px 13px 13px}
+  #frSay .l1{font-size:25px}#frSay .l2{font-size:19px}
+  #frSay{padding:12px 14px}
+  .frBig{min-height:50px;font-size:23px}
+  .frGrid .frBig{min-height:48px;font-size:21px}
+  #map{flex-direction:column}
+  #mapMain{flex-direction:row}
+  #sky{margin:6px 0 8px 8px}
+  #mapPanel{width:46%;height:auto}
+}
+@media (orientation:portrait){#frLeft{display:contents}}
+@media (max-height:640px) and (orientation:portrait){#frPor{width:72px;height:92px}#frSay .l1{font-size:25px}}
+
 /* sideways: Duerma's column on the left, the journal on the right */
 @media (orientation:landscape) and (max-height:600px){
   #app{flex-direction:row}
@@ -354,7 +501,10 @@ body.importing #bookwrap{margin:10px}
         <svg class="orn" viewBox="0 0 120 10" aria-hidden="true"><path d="M2 5h44M74 5h44" stroke="#8a6a4a" stroke-width=".8"/><path d="M60 1.5l3 3.5-3 3.5-3-3.5z" fill="#8a6a4a"/><circle cx="52" cy="5" r="1.2" fill="#8a6a4a"/><circle cx="68" cy="5" r="1.2" fill="#8a6a4a"/></svg>
       </div>
       <button id="newDream" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Write last night's dream</button>
-      <button id="impBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 15v5h14v-5"/></svg>Import a dream from your notes</button>
+      <div id="rowBtns">
+        <button id="impBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 15v5h14v-5"/></svg>Import from notes</button>
+        <button id="mapBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l5-6 4 3 5-9"/><path d="M12 2.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/><circle cx="10" cy="13" r="1.4" fill="currentColor"/><circle cx="14" cy="16" r="1.4" fill="currentColor"/></svg>Dream sky</button>
+      </div>
       <div id="entries" role="list"></div>
     </section>
 
@@ -414,11 +564,32 @@ body.importing #bookwrap{margin:10px}
       <div id="impFoot"><button id="impSave" type="button" disabled>Add to my journal</button></div>
     </section>
 
+    <section id="map" hidden>
+      <div class="pbar">
+        <button id="mapBack" type="button" aria-label="Back to the journal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Journal</button>
+        <div id="mapH">Your dream sky</div>
+        <button id="mapExp" type="button" aria-label="Export for Duerma">Export</button>
+      </div>
+      <div id="mapMain">
+        <div id="sky">
+          <svg id="skySvg" role="img" aria-label="Your dreams as a path of stars"></svg>
+          <div id="skyNote"></div>
+          <div id="skyKey"><span><i style="background:#f3dca0"></i>lucid</span><span><i style="background:#d8cfe8"></i>dream</span><span><i style="background:#e59aae"></i>people</span><span><i style="background:#9fd6c2"></i>places</span><span><i style="background:#e8c27a"></i>things</span><span><i style="background:#c7a6f0"></i>actions · feelings</span></div>
+        </div>
+        <div id="mapPanel" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section id="page" hidden>
       <div class="pbar">
         <button id="back" type="button" aria-label="Back to the journal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Journal</button>
         <div id="pdate"></div>
         <button id="away" type="button" aria-label="Put this dream away">Put away</button>
+      </div>
+      <div id="meta">
+        <button id="lucidT" type="button" aria-pressed="false" aria-label="I knew I was dreaming"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Lucid</button>
+        <div id="recall" role="group" aria-label="How well you remember it"><span id="recallL">recall</span></div>
+        <button id="dfBtn" type="button">Dream file</button>
       </div>
       <div id="sheet">
         <textarea id="txt" placeholder="What did you dream, mi amor?" aria-label="Dream text"></textarea>
@@ -491,10 +662,43 @@ body.importing #bookwrap{margin:10px}
       <div class="rowf"><span id="ciLine" style="font:600 16px/1.2 var(--ui);color:var(--gold2)">RC 0, journal: no</span><button class="pill" id="ciCopy" type="button">Copy</button></div>
     </div>
     <div class="sec">
+      <div class="lab">Your first dream</div>
+      <div class="rowf"><button class="pill" id="askFirst" type="button">Ask me the first question again</button></div>
+      <div class="note" id="firstNote"></div>
+    </div>
+    <div class="sec">
       <button class="btn dream" id="testNow" type="button">Test Duerma now</button>
     </div>
   </div>
 </div>
+
+<!-- v3: the first question -->
+<div id="frOv" role="dialog" aria-modal="true" aria-labelledby="frSay">
+  <div id="fr">
+    <div id="frLeft">
+      <div id="frPor"><div class="arch">
+        <svg class="ph" viewBox="0 0 84 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="84" height="110" fill="url(#phSky)"/><rect width="84" height="110" fill="url(#phGlow)"/><path d="M60 22a14 14 0 1 0 6 24a11 11 0 1 1 -6 -24z" fill="#fbecc1"/><g filter="url(#phSoft)" opacity=".9"><ellipse cx="22" cy="82" rx="26" ry="9" fill="#e9d7e6"/><ellipse cx="64" cy="90" rx="28" ry="10" fill="#dcc3d7"/><ellipse cx="52" cy="98" rx="34" ry="9" fill="#f1e2ea"/></g></svg>
+        <img class="por2" alt="" src="../images/duerma.png">
+      </div></div>
+      <div id="frName">Duerma</div>
+      <div id="frSay"><div class="l1" id="frL1"></div><div class="l2" id="frL2"></div></div>
+    </div>
+    <div id="frBody"></div>
+  </div>
+</div>
+
+<!-- v3: one dream file -->
+<div id="dfOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="dfH">
+  <div class="card" id="dfCard">
+    <button id="dfClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3 id="dfH">Dream file</h3>
+    <div class="flab">Title</div>
+    <input id="dfTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+    <div id="dfScroll"><pre id="dfPre"></pre></div>
+    <div class="prow"><button class="pbtn" id="dfDl" type="button">Download .md</button><button class="pbtn soft" id="dfOpen" type="button">Open in journal</button></div>
+  </div>
+</div>
+<div id="peek" aria-hidden="true"><div class="pt" id="peekT"></div><pre id="peekP"></pre><div class="hint">Let go to close</div></div>
 
 <div id="toast" role="status"></div>
 <input id="file" type="file" multiple hidden>
@@ -520,7 +724,9 @@ const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.g
 const fmtTime=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 const fmtDate=t=>new Date(t).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})+' · '+fmtTime(t);
 const fmtDay=t=>new Date(t).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const entryDate=e=>e.imported?fmtDay(e.created):fmtDate(e.created);
+const RECENCY={'last-night':{l:'last night',b:'Last night',d:0},'nights':{l:'a few nights ago',b:'A few nights ago',d:3},'weeks':{l:'a few weeks ago',b:'Weeks ago',d:21},
+  'months':{l:'months ago',b:'Months ago',d:90},'years':{l:'years ago',b:'Years ago',d:730},'unsure':{l:'some time ago',b:'I\'m not sure',d:0}};
+const entryDate=e=>e.firstSample?'First dream · '+((RECENCY[e.recency]||{}).l||'told to Duerma'):e.imported?fmtDay(e.created):fmtDate(e.created);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- toast ---------- */
@@ -595,6 +801,7 @@ $('sayCheck').onclick=()=>{$('say').classList.remove('on');openRC('self');};
 let rcCur=null;
 function openRC(src,idx){rcCur={src,idx};const c=$('rcCard');c.classList.remove('done');
   $('rcQ').textContent='Is this a dream?';$('rcP').textContent=pick(['Mira tus manos, mi amor. Read something twice.','Look at your hands. Count your fingers, mi niño.','Push a finger at your palm. Does it go through?','Look at a clock, look away, look again.']);
+  {const sg=signsSeen();if(sg.length&&Math.random()<.6)$('rcP').textContent='You often dream of '+pick(sg)+'. Look at your hands, mi amor.';}
   $('rcOv').classList.add('on');try{navigator.vibrate&&navigator.vibrate([40,90,40]);}catch(e){}}
 function answerRC(kind){if(!rcCur)return;addCheck(kind,rcCur.src);
   if(rcCur.idx!=null){const p=plan();if(p.state[rcCur.idx]!==undefined){p.state[rcCur.idx]=kind;savePlan(p);}}
@@ -641,7 +848,7 @@ $('wStart').onchange=e=>{if(e.target.value){S.start=e.target.value;if(minsOf(S.e
 $('wEnd').onchange=e=>{if(e.target.value){S.end=e.target.value;if(minsOf(S.end)<=minsOf(S.start))toast('The end should be after the start, mi amor.');changed();}};
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;saveS();renderTimes();});
 $('ciCopy').onclick=async()=>{const t=$('ciLine').textContent;try{await navigator.clipboard.writeText(t);toast('Copied: '+t);}catch(e){toast(t);}};
-$('gear').onclick=()=>{renderTimes();$('setOv').classList.add('on');};
+$('gear').onclick=()=>{renderTimes();$('firstNote').textContent=firstNoteText();$('setOv').classList.add('on');};
 $('setClose').onclick=()=>$('setOv').classList.remove('on');
 $('setOv').addEventListener('click',e=>{if(e.target===$('setOv'))$('setOv').classList.remove('on');});
 $('testNow').onclick=()=>{$('setOv').classList.remove('on');setTimeout(()=>fire('test'),250);};
@@ -666,9 +873,9 @@ function renderList(){const box=$('entries');box.innerHTML='';
     if(pics[0]){const th=document.createElement('div');th.className='th';const im=document.createElement('img');im.alt='';im.src=pics[0].src;th.appendChild(im);b.appendChild(th);}
     b.onclick=()=>openEntry(e);box.appendChild(b);}}
 function openEntry(e){cur=e;hist=[];$('list').hidden=true;$('page').hidden=false;$('pdate').textContent=entryDate(e);
-  $('txt').value=e.text||'';setTool('write',true);sizeInk();renderItems();}
+  $('txt').value=e.text||'';setTool('write',true);sizeInk();renderItems();renderMeta();}
 $('newDream').onclick=()=>{const e={id:uid(),created:Date.now(),text:'',strokes:[],items:[]};entries.push(e);openEntry(e);setTimeout(()=>{try{$('txt').focus();}catch(x){}},60);};
-async function closeEntry(){stopVoice();if(cur){await saveNow();}cur=null;$('page').hidden=true;$('list').hidden=false;renderList();header();}
+async function closeEntry(){stopVoice();if(cur){await saveNow();}cur=null;$('page').hidden=true;$('list').hidden=false;renderList();header();if(returnMap){returnMap=false;openMap();}}
 $('back').onclick=closeEntry;
 $('away').onclick=()=>{if(!cur)return;if(isEmpty(cur)){closeEntry();return;}
   toast('Put this dream away? It leaves the journal list.','Put it away',async()=>{cur.away=Date.now();await saveNow();closeEntry();});};
@@ -778,7 +985,7 @@ async function openFile(it){try{const r=await DB.get('blobs',it.id);if(!r||!r.bl
 
 /* ---------- voice: on-device speech only. Audio never leaves the phone; where the browser can't promise that, the mic stays off ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false,voiceTo='page';
-function stopVoice(){listening=false;$('voice').classList.remove('rec');$('wVoice').classList.remove('rec');try{rec&&rec.stop();}catch(e){}rec=null;}
+function stopVoice(){listening=false;{const fv=$('frVoice');if(fv)fv.classList.remove('rec');}$('voice').classList.remove('rec');$('wVoice').classList.remove('rec');try{rec&&rec.stop();}catch(e){}rec=null;}
 async function startVoice(to){voiceTo=to||'page';
   const KEY='Your keyboard\'s mic key works too: it types your words straight into the page.';
   if(!SR){toast('Voice isn\'t in this browser. '+KEY,null,null,6500);return;}
@@ -790,11 +997,12 @@ async function startVoice(to){voiceTo=to||'page';
   if(!local){toast('This browser would send your voice to a server to understand it, so Duerma keeps the mic off. '+KEY,null,null,7000);return;}
   try{rec=new SR();rec.lang=S.lang;rec.continuous=true;rec.interimResults=false;rec.processLocally=true;
     rec.onresult=ev=>{let add='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)add+=ev.results[i][0].transcript;
-      if(add&&voiceTo==='imp'){const t=$('impText');t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+add.trim();t.scrollTop=t.scrollHeight;impCheck();return;}
-      if(add&&cur){const t=$('txt');t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+add.trim();cur.text=t.value;save();t.scrollTop=t.scrollHeight;}};
+      if(add&&voiceTo==='first'){const t=$('frText');if(t){t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+add.trim();FR.text=t.value;FR.src='voice';frCheck();}return;}
+      if(add&&voiceTo==='imp'){IM.src='voice';const t=$('impText');t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+add.trim();t.scrollTop=t.scrollHeight;impCheck();return;}
+      if(add&&cur){if(!cur.source)cur.source='voice';const t=$('txt');t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':t.value)+add.trim();cur.text=t.value;save();t.scrollTop=t.scrollHeight;}};
     rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('The mic is off for this page. '+KEY);else if(ev.error!=='no-speech'&&ev.error!=='aborted')toast('Voice stopped ('+ev.error+').');};
     rec.onend=()=>{if(listening){try{rec.start();}catch(e){stopVoice();}}};
-    rec.start();listening=true;$(voiceTo==='imp'?'wVoice':'voice').classList.add('rec');if(voiceTo==='page'&&tool==='pen')setTool('write',true);toast('Listening. Tell me, mi amor. Tap Voice to stop.');
+    rec.start();listening=true;$(voiceTo==='imp'?'wVoice':voiceTo==='first'?'frVoice':'voice').classList.add('rec');if(voiceTo==='page'&&tool==='pen')setTool('write',true);toast('Listening. Tell me, mi amor. Tap Voice to stop.');
   }catch(e){stopVoice();toast('Voice couldn\'t start here. '+KEY);}}
 $('voice').onclick=()=>{if(listening)stopVoice();else startVoice('page');};
 
@@ -812,7 +1020,7 @@ UI_ART.forEach(n=>{const im=new Image();im.onload=()=>{if(im.naturalWidth>0){$('
 const TICK0=.033,TICK1=.966,tickAt=i=>TICK0+(TICK1-TICK0)*i/11;   /* month-rail.png's 12 stars: first and last at the line's ends */
 $('mRail').querySelector('.labs').innerHTML=MONTHS.map((n,i)=>'<span style="left:'+(tickAt(i)*100).toFixed(2)+'%">'+n.slice(0,3)+'</span>').join('');
 function openImport(){stopVoice();const t=new Date();IM.y=t.getFullYear();IM.m=t.getMonth();IM.d=IM.pd=t.getDate();IM.cen=Math.floor(IM.y/100);IM.yy=IM.y%100;
-  $('impTitle').value='';$('impText').value='';$('impFileName').textContent='';
+  IM.src='paste';$('impTitle').value='';$('impText').value='';$('impFileName').textContent='';
   $('mPanel').hidden=true;$('yPanel').hidden=true;$('hMonth').classList.remove('on');$('hYear').classList.remove('on');
   $('list').hidden=true;$('page').hidden=true;$('imp').hidden=false;document.body.classList.add('importing');$('impBody').scrollTop=0;
   calRender();impCheck();}
@@ -872,7 +1080,7 @@ $('wPaste').onclick=async()=>{const t=$('impText');
       toast('The clipboard is empty. Copy your note first, mi amor.');return;}}catch(e){}
   t.focus();toast('Long-press in the box and choose Paste.');};
 $('wVoice').onclick=()=>{if(listening){stopVoice();return;}startVoice('imp');};
-$('wFile').onclick=()=>{$('impFile').value='';$('impFile').click();};
+$('wFile').onclick=()=>{IM.src='file';$('impFile').value='';$('impFile').click();};
 function stripFront(s){s=String(s).replace(/^﻿/,'');let title='';
   const m=s.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/);
   if(m){const tm=m[1].match(/^title:[ \t]*(.+)$/m);if(tm)title=tm[1].trim().replace(/^["']|["']$/g,'');s=s.slice(m[0].length);}
@@ -886,9 +1094,322 @@ $('impFile').addEventListener('change',async e=>{const f=(e.target.files||[])[0]
 /* save: a normal journal entry on the chosen day, marked imported */
 $('impSave').onclick=async()=>{const body=$('impText').value.trim();if(!IM.d||!body)return;stopVoice();
   const title=$('impTitle').value.trim();const day=new Date(IM.y,IM.m,IM.d,7,0,0,0).getTime();
-  const e={id:uid(),created:Math.min(day,Date.now()),text:(title?title+'\n\n':'')+body,strokes:[],items:[],imported:Date.now(),title:title||undefined,updated:Date.now()};
+  const e={id:uid(),created:Math.min(day,Date.now()),text:(title?title+'\n\n':'')+body,strokes:[],items:[],imported:Date.now(),title:title||undefined,source:IM.src||'paste',updated:Date.now()};
   entries.push(e);await DB.put('entries',e);
   const words=$('calWords').textContent;closeImport();toast('In your journal on '+words+'.');};
+
+/* =====================================================================================================================
+   v3 (2026-12-10): dream files, the dreamer's ontology, the dream sky and the first question. All on the phone.
+   ===================================================================================================================== */
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const firstInfo=()=>LS.get('first',null);
+const KINDS=['people','places','objects','actions','feelings','dreamsigns'];
+const KIND1={people:'a person',places:'a place',objects:'a thing',actions:'an action',feelings:'a feeling',dreamsigns:'a dreamsign'};
+const KCOL={people:'#e59aae',places:'#9fd6c2',objects:'#e8c27a',actions:'#c7a6f0',feelings:'#c7a6f0',dreamsigns:'#f3dca0'};
+const SEED={
+  people:['mom|mama','mother','dad|papa','father','abuela','grandma|granny','abuelo','grandpa','brother','sister','friend','teacher','baby','stranger','boss'],
+  places:['house','home','school','beach','ocean','sea','forest|woods','city','street','church','hospital','store|shop','hotel','airport','mountain','river','lake','bridge','office','kitchen','hallway|hall','stairs|staircase','garden','park'],
+  objects:['door','key','phone','mirror','clock','book','window','money','car','train','plane','elevator','bed','shoes','bag','dog','cat','water','letter'],
+  actions:['flying|fly|flew|flies|floating|float','falling|fall|fell','running|run|ran','swimming|swim|swam','chased|chasing|chase','hiding|hide|hid','driving|drive|drove','fighting|fight|fought','searching|search|looking for','lost','climbing|climb|climbed','dancing|dance|danced','crying|cry|cried'],
+  feelings:['scared|terrified|frightened','afraid','happy|joy','anxious|nervous|worried','calm|peaceful','sad','angry|mad','curious','confused','excited','lonely','safe'],
+  dreamsigns:["can't read|couldn't read","light switch|lights wouldn't","teeth","wrong time|clock was wrong","late for"]
+};
+const PAIRS=[['mom','mother'],['dad','father'],['house','home'],['ocean','sea'],['grandma','abuela'],['grandpa','abuelo'],['scared','afraid']];
+function ontoInit(){let o=LS.get('onto',null);if(o&&Array.isArray(o.entries))return o;
+  o={v:1,entries:[],rejected:{},rejectedMerge:{},history:[]};
+  for(const k in SEED)for(const w of SEED[k]){const [n,...al]=w.split('|');o.entries.push({id:'s'+o.entries.length,name:n,kind:k,aliases:al,sign:k==='dreamsigns',seed:true});}
+  o.history.push({t:Date.now(),v:1,what:'Started with six kinds: people, places, objects, actions, feelings, dreamsigns.'});LS.set('onto',o);return o;}
+let ONTO=ontoInit();
+function ontoChange(what){ONTO.v++;ONTO.history.push({t:Date.now(),v:ONTO.v,what});LS.set('onto',ONTO);}
+
+/* word matching on the phone */
+const norm=s=>String(s||'').toLowerCase().replace(/[‘’]/g,"'");
+const reCache=new Map();
+function termRe(t){let r=reCache.get(t);if(!r){const e=t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  r=new RegExp('(^|[^a-z0-9\\u00e0-\\u00ff])'+e+'(s|es)?(?=$|[^a-z0-9\\u00e0-\\u00ff])');reCache.set(t,r);}return r;}
+const dreamText=e=>norm(e.text)+' \n '+(e.items||[]).filter(i=>i.t==='cloud').map(i=>norm(i.s)).join(' \n ');
+const mCache=new Map();
+function matchesC(e){const k=(e.text||'')+'|'+(e.items||[]).length+'|'+ONTO.v;const c=mCache.get(e.id);if(c&&c.k===k)return c.m;
+  const t=dreamText(e),m=[];for(const en of ONTO.entries)if([en.name,...en.aliases].some(w=>termRe(norm(w)).test(t)))m.push(en);
+  mCache.set(e.id,{k,m});return m;}
+function dreamsSorted(){return entries.filter(e=>!e.away&&!isEmpty(e)).sort((a,b)=>a.created-b.created);}
+function model(){const ds=dreamsSorted(),per=new Map(),ent=new Map();
+  for(const d of ds){const m=matchesC(d);per.set(d.id,m);for(const en of m){if(!ent.has(en.id))ent.set(en.id,{en,ds:[]});ent.get(en.id).ds.push(d);}}
+  return {ds,per,ent};}
+
+/* the dream file (DREAM-FILE-SPEC.md) */
+const ymd=t=>dayKey(new Date(t));
+function titleOf(e){if(e.title)return e.title;const line=(e.text||'').trim().split(/\n/)[0]||'';const s=(line.match(/^.*?[.!?](?=\s|$)/)||[line])[0].trim();
+  if(!s)return (e.strokes&&e.strokes.length)?'A drawing':'A dream';return s.length>48?s.slice(0,47).replace(/\s+\S*$/,'')+'…':s;}
+function bodyOf(e){let b=(e.text||'').trim();if(e.title&&b.startsWith(e.title))b=b.slice(e.title.length).trim();return b;}
+const yl=a=>'['+a.join(', ')+']';
+function dreamFile(e,m){m=m||matchesC(e);const by=k=>m.filter(x=>x.kind===k).map(x=>x.name);const signs=[...new Set(m.filter(x=>x.sign).map(x=>x.name))];
+  const L=['---','duerma: dream-file/1','id: '+e.id,'date: '+ymd(e.created),'title: '+titleOf(e).replace(/\s*\n\s*/g,' '),'lucid: '+(e.lucid?'yes':'no'),'recall: '+(e.recall||3),
+    'mood: '+yl(by('feelings')),'people: '+yl(by('people')),'places: '+yl(by('places')),'things: '+yl(by('objects')),'actions: '+yl(by('actions')),'dreamsigns: '+yl(signs),
+    'imported: '+(e.imported?'yes':'no'),'source: '+(e.source||(e.imported?'paste':'typed'))];
+  if(e.firstSample)L.push('first_sample: yes','recency: '+(e.recency||'unsure'),'lucid_answer: '+(e.lucidAnswer||(e.lucid?'yes':'no')));
+  L.push('---');return L.join('\n')+'\n'+(bodyOf(e)||((e.strokes&&e.strokes.length)?'(a drawing)':''))+'\n';}
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'dream';
+function dl(name,text){const u=URL.createObjectURL(new Blob([text],{type:name.endsWith('.json')?'application/json':'text/markdown'}));
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+const fileName=d=>ymd(d.created)+'-'+slug(titleOf(d))+'.md';
+
+/* what Duerma asks: merges first, then new entries, then dreamsign candidates. Nothing joins without a yes. */
+const STOP=new Set(("the a an and but or so then i im i'm me my mine we us our you your he she him it its they them his her hers their was were is are be been being had has have did do does done not no yes "+
+  "this that these those there here what when where who whom why how with without from into onto over under about after before again all also just like very really some something someone somebody "+
+  "anyone anything nothing everyone everything one two three back down up out off on in at to of for by as if dream dreams dreamt dreamed dreaming remember remembered felt feel feeling seemed seem "+
+  "looked look looking saw see seen went go going gone got get getting came come coming know knew think thought said say says told tell could would should can can't couldn't will wanted want "+
+  "than still while because around through only even more most much many lot little big small last night morning day days time times way thing things kind sort maybe started start end ended "+
+  "suddenly away near next other another same each every own inside outside again then though although until onto upon toward towards behind between people place part kept keep made make let "+
+  "tried try trying wasn't didn't don't won't isn't it's i'd i've there's that's left right first second new old long full whole lots").split(' '));
+function properNames(e){const out=new Set();const t=String(e.text||'').replace(/[‘’]/g,"'");
+  for(const sent of t.split(/[.!?\n]+/)){const ws=sent.trim().split(/\s+/).map(w=>w.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ']+$/g,''));
+    for(let i=1;i<ws.length;i++){const w=ws[i].replace(/'s$/,'');if(/^[A-ZÀ-Þ][a-zß-ÿ]{2,}$/.test(w)&&!STOP.has(w.toLowerCase()))out.add(w);}}
+  return out;}
+function wordsOf(e){return norm(e.text).replace(/[^a-zà-ÿ' ]+/g,' ').split(/\s+/).map(w=>w.replace(/^'+|'+$/g,'').replace(/'s$/,'')).filter(Boolean);}
+function known(word){const t=' '+norm(word)+' ';return ONTO.entries.some(en=>[en.name,...en.aliases].some(w=>termRe(norm(w)).test(t)));}
+let propKind=null;
+function proposals(Mo){const out=[];const seen=[...Mo.ent.values()].map(x=>x.en);const idx=en=>ONTO.entries.indexOf(en);
+  const stem=w=>norm(w).replace(/(ing|ed|es|s)$/,'');
+  for(let i=0;i<seen.length;i++)for(let j=i+1;j<seen.length;j++){let a=seen[i],b=seen[j];if(idx(b)<idx(a))[a,b]=[b,a];
+    const key=[a.id,b.id].sort().join('|');if(ONTO.rejectedMerge[key])continue;
+    const pair=PAIRS.some(p=>(p[0]===norm(a.name)&&p[1]===norm(b.name))||(p[1]===norm(a.name)&&p[0]===norm(b.name)));
+    if(a.kind!==b.kind&&!pair)continue;
+    if(pair||(stem(a.name)===stem(b.name)&&stem(a.name).length>2))out.push({type:'merge',a,b,key});}
+  const cnt=new Map(),add=(w,kind,d)=>{const k=norm(w);if(ONTO.rejected[k]||known(w))return;const c=cnt.get(k)||{name:w,kind,ds:new Set()};c.ds.add(d.id);cnt.set(k,c);};
+  for(const d of Mo.ds){for(const n of properNames(d))add(n,'people',d);
+    const ws=wordsOf(d);for(let i=0;i<ws.length-1;i++){const a=ws[i],b=ws[i+1];if(a.length>2&&b.length>2&&!STOP.has(a)&&!STOP.has(b))add(a+' '+b,'objects',d);}
+    for(const w of new Set(ws))if(w.length>3&&!STOP.has(w))add(w,/ing$/.test(w)?'actions':'objects',d);}
+  const news=[...cnt.values()].filter(c=>c.ds.size>=2).sort((x,y)=>(y.kind==='people')-(x.kind==='people')||(y.name.includes(' '))-(x.name.includes(' '))||y.ds.size-x.ds.size);
+  const used=new Set();for(const c of news){const parts=c.name.split(' ');if(parts.length===1&&[...used].some(u=>u.split(' ').includes(norm(c.name))))continue;used.add(norm(c.name));
+    out.push({type:'new',name:c.name,kind:c.kind,n:c.ds.size});if(used.size>=6)break;}
+  const lucidIdx=[];Mo.ds.forEach((d,i)=>{if(d.lucid)lucidIdx.push(i);});const cand=new Map();
+  for(const i of lucidIdx){const near=[Mo.ds[i]];if(i>0&&Mo.ds[i].created-Mo.ds[i-1].created<3*86400000)near.push(Mo.ds[i-1]);
+    for(const d of near)for(const en of Mo.per.get(d.id)||[])if(!en.sign&&!ONTO.rejected['sign|'+en.id])cand.set(en.id,(cand.get(en.id)||0)+1);}
+  [...cand.entries()].sort((a,b)=>b[1]-a[1]).forEach(([id,n])=>{const x=Mo.ent.get(id);if(x)out.push({type:'sign',en:x.en,n:x.ds.length});});
+  return out;}
+function signsSeen(){try{const Mo=model();return [...Mo.ent.values()].filter(x=>x.en.sign).map(x=>x.en.name);}catch(e){return [];}}
+
+/* ---------- the dream sky ---------- */
+let sel=null,MO=null,returnMap=false;
+function openMap(){stopVoice();$('list').hidden=true;$('page').hidden=true;$('imp').hidden=true;$('map').hidden=false;document.body.classList.remove('importing');document.body.classList.add('mapping');
+  sel=null;propKind=null;requestAnimationFrame(renderMap);}
+function closeMap(){hidePeek();$('map').hidden=true;$('list').hidden=false;document.body.classList.remove('mapping');renderList();header();}
+$('mapBtn').onclick=openMap;$('mapBack').onclick=closeMap;
+function starPath(r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;p+=(i?'L':'M')+(Math.cos(a)*rr).toFixed(2)+' '+(Math.sin(a)*rr).toFixed(2);}return p+'Z';}
+const short=(s,n)=>s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,'')+'…':s;
+function renderMap(){if($('map').hidden)return;MO=model();const svg=$('skySvg');const r=$('sky').getBoundingClientRect();const W=Math.max(1,r.width),H=Math.max(1,r.height);
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);const F=firstInfo();let ds=MO.ds.slice();
+  const top=44,bot=H-(F&&F.remembered===false?84:72);const start=F&&F.remembered===false?{k:'start',id:'start'}:null;
+  const maxN=Math.max(3,Math.floor((bot-top)/34)+1);let hiddenN=0;
+  if(ds.length+(start?1:0)>maxN){const fs=ds.find(d=>d.firstSample);const keep=maxN-(start?1:0)-(fs?1:0);const newest=ds.filter(d=>d!==fs).slice(-keep);
+    hiddenN=ds.length-newest.length-(fs?1:0);ds=(fs?[fs]:[]).concat(newest);}
+  const seq=(start?[start]:[]).concat(ds.map(d=>({k:'d',id:d.id,d})));const n=seq.length;
+  const gap=n>1?Math.min(96,(bot-top)/(n-1)):0;const amp=Math.min(W*.13,58);
+  seq.forEach((s,i)=>{s.y=bot-i*gap;s.x=W/2+amp*Math.sin(i*1.2+.3);});
+  const pos=new Map(seq.map(s=>[s.id,s]));
+  /* which words to show: in two or more dreams, or all of them while the sky is small, or the picked dream's */
+  const selD=sel&&sel.t==='d'?sel.id:null,selE=sel&&sel.t==='e'?sel.id:null;
+  let ents=[...MO.ent.values()].map(x=>({en:x.en,ds:x.ds.filter(d=>pos.has(d.id))})).filter(x=>x.ds.length);
+  ents=ents.filter(x=>x.ds.length>=2||ds.length<=3||x.ds.some(d=>d.id===selD)||x.en.id===selE||x.en.sign);
+  ents.sort((a,b)=>b.ds.length-a.ds.length);
+  const LEFT=new Set(['people','feelings','dreamsigns']);const cap=Math.max(3,Math.floor((bot-top+20)/24));
+  const cols={L:ents.filter(x=>LEFT.has(x.en.kind)||x.en.sign).slice(0,cap),R:ents.filter(x=>!(LEFT.has(x.en.kind)||x.en.sign)).slice(0,cap)};
+  for(const side of ['L','R']){const c=cols[side];c.forEach(x=>{x.ty=x.ds.reduce((s,d)=>s+pos.get(d.id).y,0)/x.ds.length;x.x=side==='L'?16:W-16;x.side=side;});
+    c.sort((a,b)=>a.ty-b.ty);let y=top-10;for(const x of c){x.y=Math.max(x.ty,y);y=x.y+24;}
+    let over=c.length?c[c.length-1].y-(bot+10):0;if(over>0)for(let i=c.length-1;i>=0;i--){c[i].y-=over;if(i>0&&c[i-1].y>c[i].y-24){over=c[i-1].y-(c[i].y-24);}else break;}}
+  const shown=[...cols.L,...cols.R];
+  const lit=new Set();if(selD){lit.add('d:'+selD);(MO.per.get(selD)||[]).forEach(en=>lit.add('e:'+en.id));}
+  if(selE){lit.add('e:'+selE);const x=MO.ent.get(selE);if(x)x.ds.forEach(d=>lit.add('d:'+d.id));}
+  const dim=id=>sel&&sel.t!=='h'&&!lit.has(id)?' class="dim"':'';
+  let o='<defs><filter id="gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+    '<radialGradient id="moonG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#cbbfe0"/></radialGradient></defs>';
+  /* the way back: a dotted path from the first point up toward dream land */
+  if(n>1){let p='M'+seq[0].x.toFixed(1)+' '+seq[0].y.toFixed(1);for(let i=1;i<n;i++){const a=seq[i-1],b=seq[i];p+=' C'+a.x.toFixed(1)+' '+(a.y-gap*.5).toFixed(1)+' '+b.x.toFixed(1)+' '+(b.y+gap*.5).toFixed(1)+' '+b.x.toFixed(1)+' '+b.y.toFixed(1);}
+    o+='<path d="'+p+'" fill="none" stroke="#d9b46a" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="1 6" stroke-linecap="round"/>';}
+  if(n){const t=seq[n-1];o+='<path d="M'+t.x.toFixed(1)+' '+(t.y-14).toFixed(1)+' Q'+(W/2).toFixed(1)+' '+((t.y+top)/2-10).toFixed(1)+' '+(W/2).toFixed(1)+' '+(top-14)+'" fill="none" stroke="#d9b46a" stroke-opacity=".28" stroke-width="1.4" stroke-dasharray="1 7" stroke-linecap="round"/>';}
+  /* threads from each word to its dreams */
+  for(const x of shown)for(const d of x.ds){const p=pos.get(d.id);const on=lit.has('e:'+x.en.id)&&(selE?true:lit.has('d:'+d.id));
+    const mx=(x.x+p.x)/2;o+='<path d="M'+x.x.toFixed(1)+' '+x.y.toFixed(1)+' Q'+mx.toFixed(1)+' '+x.y.toFixed(1)+' '+p.x.toFixed(1)+' '+p.y.toFixed(1)+'" fill="none" stroke="'+KCOL[x.en.kind]+'" stroke-opacity="'+(sel&&sel.t!=='h'?(on?.95:.08):.34)+'" stroke-width="'+(on?2:1.2)+'"/>';}
+  for(const x of shown){const id='e:'+x.en.id;const c=KCOL[x.en.kind];const L=x.side==='L';
+    o+='<g data-n="'+id+'"'+dim(id)+' transform="translate('+x.x.toFixed(1)+' '+x.y.toFixed(1)+')"><circle r="20" fill="#fff" fill-opacity="0"/>'+
+      (x.en.sign?'<path d="'+starPath(7)+'" fill="#f3dca0" filter="url(#gl)"/>':'<circle r="5" fill="'+c+'"/>')+
+      (selE===x.en.id?'<circle r="10" fill="none" stroke="#fff" stroke-width="1.5"/>':'')+
+      '<text class="elab" x="'+(L?10:-10)+'" y="4" text-anchor="'+(L?'start':'end')+'">'+esc(short(x.en.name,13))+(x.ds.length>1?' ·'+x.ds.length:'')+'</text></g>';}
+  /* the dreams themselves */
+  const lastId=seq.length?seq[n-1].id:null;
+  seq.forEach((s,i)=>{if(s.k==='start'){const id='s:start';
+      o+='<g data-n="'+id+'"'+dim(id)+' transform="translate('+s.x.toFixed(1)+' '+s.y.toFixed(1)+')"><circle r="24" fill="#fff" fill-opacity="0"/><circle r="13" fill="rgba(255,255,255,.04)" stroke="#cbbfd8" stroke-width="1.6" stroke-dasharray="3 4"/>'+
+        '<path d="M2 -6a6.5 6.5 0 1 0 4 11a5 5 0 1 1 -4 -11z" fill="#cbbfd8" opacity=".7"/>'+
+        '<text class="lab" y="32" text-anchor="middle">the start</text><text class="elab" y="46" text-anchor="middle" style="fill:#cbbfd8">no dream remembered · '+esc(new Date(F.t).toLocaleDateString([], {day:'numeric',month:'short'}))+'</text></g>';return;}
+    const d=s.d,id='d:'+d.id,R=5.5+(d.recall||3)*1.3;const picked=selD===d.id;
+    o+='<g data-n="'+id+'"'+dim(id)+' transform="translate('+s.x.toFixed(1)+' '+s.y.toFixed(1)+')"><circle r="22" fill="#fff" fill-opacity="0"/>';
+    if(d.firstSample)o+='<circle r="'+(R+7).toFixed(1)+'" fill="none" stroke="#d9b46a" stroke-width="1.4" stroke-dasharray="2.5 3"/>';
+    o+=d.lucid?'<path d="'+starPath(R+3)+'" fill="#f3dca0" filter="url(#gl)"/>':'<circle r="'+R.toFixed(1)+'" fill="url(#moonG)" filter="url(#gl)"/>';
+    if(picked)o+='<circle r="'+(R+11).toFixed(1)+'" fill="none" stroke="#fff" stroke-width="1.6"/>';
+    const showLab=n<=8||picked||d.firstSample||s.id===lastId||d.lucid;
+    if(showLab)o+='<text class="lab" y="'+(-R-8).toFixed(1)+'" text-anchor="middle">'+esc(short(titleOf(d),20))+'</text>';
+    if(d.firstSample)o+='<text class="elab" y="'+(R+20).toFixed(1)+'" text-anchor="middle" style="fill:#e9c27a;font-size:10px;letter-spacing:.08em">FIRST DREAM'+(d.recency&&d.recency!=='unsure'?' · '+esc(((RECENCY[d.recency]||{}).l||'').toUpperCase()):'')+'</text>';
+    o+='</g>';});
+  if(hiddenN)o+='<text class="elab" x="'+(W/2)+'" y="'+(H-8)+'" text-anchor="middle" style="fill:#cbbfd8">+'+hiddenN+' more in between, in the journal</text>';
+  svg.innerHTML=o;
+  $('skyNote').textContent=!n?'Your sky is empty. Tell me a dream and the first star appears.':(start&&!ds.length)?'Ah. We need to get you back to dream land first then.':'↑ toward dream land';
+  $('skyKey').hidden=!shown.length&&!ds.length;
+  renderPanel();}
+let skyT=null;new ResizeObserver(()=>{clearTimeout(skyT);skyT=setTimeout(renderMap,60);}).observe($('sky'));
+
+/* the panel under the sky */
+function chipE(en,n){return '<button class="chipb" type="button" data-act="e" data-id="'+esc(en.id)+'"><i style="background:'+KCOL[en.kind]+'"></i>'+esc(en.name)+(n?' <b>'+n+'</b>':'')+'</button>';}
+function askCard(p){if(p.type==='merge')return '<div class="ask"><div class="q">Are '+esc(p.a.name)+' and '+esc(p.b.name)+' the same in your dreams?</div><div class="prow"><button class="pbtn" data-act="py">Yes, one thing</button><button class="pbtn soft" data-act="pn">No</button></div></div>';
+  if(p.type==='new'){const k=propKind||p.kind;return '<div class="ask"><div class="q">'+esc(p.name)+' came back in '+p.n+' dreams. '+esc(KIND1[k].replace(/^./,c=>c.toUpperCase()))+'?</div><div class="prow"><button class="pbtn" data-act="py">Yes</button><button class="pbtn kind" data-act="pk">It\'s '+esc(KIND1[KINDS[(KINDS.indexOf(k)+1)%KINDS.length]])+'</button><button class="pbtn soft" data-act="pn">No</button></div></div>';}
+  return '<div class="ask"><div class="q">'+esc(p.en.name)+' showed up near a lucid night. Make it a dreamsign?</div><div class="prow"><button class="pbtn" data-act="py">Yes, a dreamsign</button><button class="pbtn soft" data-act="pn">No</button></div></div>';}
+let PROPS=[];
+function renderPanel(){const P=$('mapPanel');const F=firstInfo();let h='';
+  if(sel&&sel.t==='d'){const d=MO.ds.find(x=>x.id===sel.id);if(!d){sel=null;return renderPanel();}const m=MO.per.get(d.id)||[];
+    h+='<div class="ph1">'+esc(titleOf(d))+' <span class="badge'+(d.lucid?'':' no')+'">'+(d.lucid?'lucid':'not lucid')+'</span>'+(d.firstSample?' <span class="badge">first dream</span>':'')+'</div>';
+    h+='<div class="psub">'+esc(d.firstSample?'Told to Duerma on '+fmtDay(d.created)+(d.recency?', from '+((RECENCY[d.recency]||{}).l||''):''):entryDate(d))+' · recall '+(d.recall||3)+' of 5</div>';
+    h+='<div class="ph2">In this dream</div><div class="chips">'+(m.length?m.map(en=>chipE(en)).join(''):'<span class="psub">No words matched yet. Tap Dream file to see it.</span>')+'</div>';
+    h+='<div class="prow"><button class="pbtn" data-act="open">Open in journal</button><button class="pbtn kind" data-act="file">Dream file</button><button class="pbtn soft" data-act="clear">Whole sky</button></div>';}
+  else if(sel&&sel.t==='e'){const x=MO.ent.get(sel.id);const en=x?x.en:ONTO.entries.find(e=>e.id===sel.id);if(!en){sel=null;return renderPanel();}const dd=x?x.ds:[];
+    h+='<div class="ph1">'+esc(en.name)+(en.sign?' <span class="badge">dreamsign</span>':'')+'</div>';
+    h+='<div class="psub">'+esc(KIND1[en.kind])+', in '+dd.length+' dream'+(dd.length===1?'':'s')+(en.aliases.length?' · also: '+esc(en.aliases.join(', ')):'')+'</div>';
+    h+='<div class="dlist">'+dd.slice().reverse().map(d=>'<button type="button" data-act="d" data-id="'+esc(d.id)+'">'+esc(titleOf(d))+'<small>'+esc(ymd(d.created))+(d.lucid?' · lucid':'')+'</small></button>').join('')+'</div>';
+    h+='<div class="prow"><button class="pbtn" data-act="sign">'+(en.sign?'Not a dreamsign':'Make it a dreamsign')+'</button><button class="pbtn kind" data-act="ek">Change kind</button><button class="pbtn soft" data-act="clear">Whole sky</button></div>';}
+  else if(sel&&sel.t==='h'){h+='<div class="ph1">How your words grew</div><div class="psub">Version '+ONTO.v+'. Every yes and no is kept.</div><div class="hist">'+
+      ONTO.history.slice().reverse().map(x=>'v'+x.v+' · '+esc(new Date(x.t).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+' · '+esc(x.what)).join('<br>')+'</div><div class="prow"><button class="pbtn soft" data-act="clear">Back</button></div>';}
+  else{PROPS=proposals(MO);if(PROPS.length)h+=askCard(PROPS[0]);
+    const ds=MO.ds,lu=ds.filter(d=>d.lucid).length;
+    if(!ds.length&&!F)h+='<div class="ph1">Cuéntame, mi amor.</div><div class="psub">Tell me the last dream you remember and it becomes your first star.</div><div class="prow"><button class="pbtn" data-act="first">Answer Duerma\'s first question</button></div>';
+    else if(!ds.length)h+='<div class="ph1">Your path starts here.</div><div class="psub">When a dream comes back, write it in the journal. Each one is a star on the way to dream land.</div>';
+    else{h+='<div class="ph1">'+ds.length+' dream'+(ds.length>1?'s':'')+' · '+lu+' lucid</div>';
+      const fs=ds.find(d=>d.firstSample);
+      h+='<div class="psub">'+(fs?'Your first dream: '+esc(short(titleOf(fs),34))+' ('+esc(((RECENCY[fs.recency]||{}).l)||'')+', '+(fs.lucid?'lucid':fs.lucidAnswer==='unsure'?'not sure if lucid':'not lucid')+').':F&&F.remembered===false?'You started on '+esc(fmtDay(F.t))+' with no dream remembered.':'Since '+esc(fmtDay(ds[0].created))+'.')+' Hold a star to read it.</div>';
+      const rec=[...MO.ent.values()].filter(x=>x.ds.length>=2).sort((a,b)=>b.ds.length-a.ds.length).slice(0,8);
+      h+='<div class="ph2">What comes back</div><div class="chips">'+(rec.length?rec.map(x=>chipE(x.en,x.ds.length)).join(''):'<span class="psub">Nothing twice yet.</span>')+'</div>';
+      const th=[];for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const sh=(MO.per.get(ds[i].id)||[]).filter(en=>(en.kind==='people'||en.kind==='places')&&(MO.per.get(ds[j].id)||[]).includes(en));
+        if(sh.length)th.push([ds[i],ds[j],sh]);}
+      h+='<div class="ph2">Threads</div>'+(th.length?'<div class="dlist">'+th.slice(-4).reverse().map(([a,b,sh])=>'<button type="button" data-act="d" data-id="'+esc(b.id)+'">'+esc(short(titleOf(a),16))+' ↔ '+esc(short(titleOf(b),16))+'<small>'+esc(sh.map(e=>e.name).join(', '))+'</small></button>').join('')+'</div>':'<div class="psub">No two dreams share a person or place yet.</div>');
+      const sg=[...MO.ent.values()].filter(x=>x.en.sign);
+      h+='<div class="ph2">Dreamsigns</div><div class="chips">'+(sg.length?sg.map(x=>chipE(x.en,x.ds.length)).join(''):'<span class="psub">None yet. Duerma asks when something shows up near a lucid night.</span>')+'</div>';}
+    h+='<div class="ph2">Your words</div><div class="prow" style="margin-top:0"><button class="pbtn soft" data-act="hist">Version '+ONTO.v+': see how they grew</button>'+(F?'':'')+'</div>';}
+  P.innerHTML=h;P.scrollTop=0;}
+$('mapPanel').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='e'){sel={t:'e',id:b.dataset.id};renderMap();}
+  else if(a==='d'){sel={t:'d',id:b.dataset.id};renderMap();}
+  else if(a==='clear'){sel=null;renderMap();}
+  else if(a==='hist'){sel={t:'h'};renderMap();}
+  else if(a==='first'){openFirst();}
+  else if(a==='open'){const d=entries.find(x=>x.id===sel.id);if(d){returnMap=true;$('map').hidden=true;document.body.classList.remove('mapping');openEntry(d);}}
+  else if(a==='file'){const d=entries.find(x=>x.id===sel.id);if(d)openDF(d,true);}
+  else if(a==='sign'||a==='ek'){const en=ONTO.entries.find(x=>x.id===sel.id);if(!en)return;
+    if(a==='sign'){en.sign=!en.sign;ontoChange(en.name+(en.sign?' became a dreamsign.':' is no longer a dreamsign.'));}
+    else{const k=KINDS[(KINDS.indexOf(en.kind)+1)%KINDS.length];ontoChange(en.name+' changed from '+en.kind+' to '+k+'.');en.kind=k;LS.set('onto',ONTO);}
+    renderMap();}
+  else if(a==='pk'){const p=PROPS[0];if(!p)return;propKind=KINDS[(KINDS.indexOf(propKind||p.kind)+1)%KINDS.length];renderPanel();}
+  else if(a==='py'||a==='pn'){const p=PROPS[0];if(!p)return;const yes=a==='py';
+    if(p.type==='merge'){if(yes){p.a.aliases.push(p.b.name,...p.b.aliases);if(p.b.sign)p.a.sign=true;ONTO.entries=ONTO.entries.filter(x=>x!==p.b);ontoChange('Merged '+p.b.name+' into '+p.a.name+'.');}
+      else{ONTO.rejectedMerge[p.key]=1;ontoChange('Kept '+p.a.name+' and '+p.b.name+' apart.');}}
+    else if(p.type==='new'){const k=propKind||p.kind;if(yes){ONTO.entries.push({id:uid(),name:p.name,kind:k,aliases:[],sign:k==='dreamsigns'});ontoChange('Added '+p.name+' as '+KIND1[k]+'.');}
+      else{ONTO.rejected[norm(p.name)]=1;ontoChange('Said no to '+p.name+'.');}}
+    else{if(yes){p.en.sign=true;ontoChange(p.en.name+' became a dreamsign.');}else{ONTO.rejected['sign|'+p.en.id]=1;ontoChange(p.en.name+' is not a dreamsign.');}}
+    propKind=null;toast(yes?'Gracias. Your sky knows that now.':'Bueno. Duerma won\'t ask again.');renderMap();}});
+
+/* touch: tap picks, a long press holds the dream file open until the finger lifts (041) */
+let hold=null;
+function peekFor(n){const [t,id]=[n.slice(0,1),n.slice(2)];
+  if(t==='d'){const d=entries.find(x=>x.id===id);if(!d)return null;return {t:titleOf(d),p:dreamFile(d)};}
+  if(t==='e'){const x=MO&&MO.ent.get(id);if(!x)return null;return {t:x.en.name,p:KIND1[x.en.kind]+(x.en.sign?', a dreamsign':'')+'\nin '+x.ds.length+' dream'+(x.ds.length>1?'s':'')+':\n'+x.ds.map(d=>'  '+ymd(d.created)+'  '+titleOf(d)+(d.lucid?'  (lucid)':'')).join('\n')};}
+  const F=firstInfo();return {t:'The start',p:'On '+(F?fmtDay(F.t):'day one')+' you told Duerma you could not remember a dream.\n\n"Ah. We need to get you back to dream land first then."'};}
+function showPeek(n){const q=peekFor(n);if(!q)return;$('peekT').textContent=q.t;$('peekP').textContent=q.p;$('peek').classList.add('on');}
+function hidePeek(){$('peek').classList.remove('on');}
+const SV=$('skySvg');
+SV.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0)return;e.preventDefault();const g=e.target.closest('[data-n]');try{SV.setPointerCapture(e.pointerId);}catch(x){}
+  if(hold)clearTimeout(hold.t);hold={n:g?g.dataset.n:null,x:e.clientX,y:e.clientY,held:false,moved:false};
+  if(hold.n)hold.t=setTimeout(()=>{if(hold&&!hold.moved){hold.held=true;showPeek(hold.n);try{navigator.vibrate&&navigator.vibrate(12);}catch(x){}}},420);});
+SV.addEventListener('pointermove',e=>{if(!hold||hold.held)return;if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10){hold.moved=true;clearTimeout(hold.t);}});
+SV.addEventListener('pointerup',()=>{if(!hold)return;const h=hold;hold=null;clearTimeout(h.t);
+  if(h.held){hidePeek();return;}if(h.moved)return;
+  if(!h.n){if(sel){sel=null;renderMap();}return;}
+  const t=h.n.slice(0,1),id=h.n.slice(2);
+  if(t==='s'){showPeek(h.n);setTimeout(hidePeek,2600);return;}
+  sel=(sel&&sel.id===id)?null:{t,id};renderMap();});
+SV.addEventListener('pointercancel',()=>{if(hold)clearTimeout(hold.t);hold=null;hidePeek();});
+
+/* ---------- one dream file ---------- */
+let dfCur=null;
+function openDF(e,fromMap){dfCur=e;$('dfTitle').value=titleOf(e);$('dfPre').textContent=dreamFile(e);$('dfOpen').hidden=!fromMap;$('dfOv').classList.add('on');$('dfScroll').scrollTop=0;}
+function closeDF(){try{$('dfTitle').blur();}catch(x){}$('dfOv').classList.remove('on');dfCur=null;}
+$('dfClose').onclick=closeDF;$('dfOv').addEventListener('click',e=>{if(e.target===$('dfOv'))closeDF();});
+$('dfTitle').addEventListener('input',()=>{if(!dfCur)return;const v=$('dfTitle').value.trim();dfCur.title=v||undefined;$('dfPre').textContent=dreamFile(dfCur);});
+$('dfTitle').addEventListener('change',async()=>{if(!dfCur)return;dfCur.updated=Date.now();if(!isEmpty(dfCur))await DB.put('entries',dfCur);});
+$('dfDl').onclick=()=>{if(dfCur)dl(fileName(dfCur),dreamFile(dfCur));};
+$('dfOpen').onclick=()=>{const d=dfCur;closeDF();if(d){returnMap=true;$('map').hidden=true;document.body.classList.remove('mapping');openEntry(d);}};
+
+/* ---------- lucid + recall on the dream page ---------- */
+for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Recall '+i+' of 5');b.innerHTML='<i></i>';
+  b.onclick=()=>{if(!cur)return;cur.recall=i;renderMeta();save();};$('recall').appendChild(b);}
+function renderMeta(){if(!cur)return;$('lucidT').setAttribute('aria-pressed',cur.lucid?'true':'false');const r=cur.recall||3;$('recall').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<r));}
+$('lucidT').onclick=()=>{if(!cur)return;cur.lucid=!cur.lucid;renderMeta();save();if(cur.lucid)toast('¡Eso! A lucid night. It shines gold in your dream sky.');};
+$('dfBtn').onclick=()=>{if(!cur)return;cur.text=$('txt').value;openDF(cur,false);};
+
+/* ---------- Export for Duerma: one .md per dream, plus ontology.md and ontology.json ---------- */
+function ontoJson(Mo){const F=firstInfo();const k={};for(const kd of KINDS)k[kd]=ONTO.entries.filter(e=>e.kind===kd).map(e=>({name:e.name,aliases:e.aliases,dreamsign:!!e.sign,dreams:(Mo.ent.get(e.id)||{ds:[]}).ds.length}));
+  return {standard:'dream-file/1',ontology_version:ONTO.v,kinds:k,said_no:Object.keys(ONTO.rejected),kept_apart:Object.keys(ONTO.rejectedMerge).length,
+    starting_point:F?{date:ymd(F.t),remembered:!!F.remembered,recency:F.recency||null,lucid:F.lucid||null}:null,history:ONTO.history};}
+function ontoMd(Mo){const j=ontoJson(Mo);let s='# My dream ontology (version '+j.ontology_version+')\n\n';
+  if(j.starting_point)s+='Starting point: '+j.starting_point.date+', '+(j.starting_point.remembered?'remembered a dream ('+j.starting_point.recency+', lucid: '+j.starting_point.lucid+')':'no dream remembered')+'.\n\n';
+  for(const kd of KINDS){const seen=j.kinds[kd].filter(e=>e.dreams||!/^s\d/.test(e.name));s+='## '+kd+'\n';for(const e of j.kinds[kd].filter(e=>e.dreams))s+='- '+e.name+(e.aliases.length?' (also '+e.aliases.join(', ')+')':'')+(e.dreamsign?' [dreamsign]':'')+': '+e.dreams+' dream'+(e.dreams>1?'s':'')+'\n';s+='\n';}
+  s+='## History\n'+j.history.map(h=>'- v'+h.v+' '+new Date(h.t).toISOString()+' '+h.what).join('\n')+'\n';return s;}
+$('mapExp').onclick=async()=>{const Mo=model();if(!Mo.ds.length){toast('No dreams to export yet, mi amor.');return;}
+  const files=Mo.ds.map(d=>({name:fileName(d),text:dreamFile(d,Mo.per.get(d.id))}));
+  files.push({name:'ontology.md',text:ontoMd(Mo)},{name:'ontology.json',text:JSON.stringify(ontoJson(Mo),null,2)});
+  toast('Saving '+files.length+' files for Duerma. Your phone may ask to allow several downloads.',null,null,5000);
+  for(const f of files){dl(f.name,f.text);await new Promise(r=>setTimeout(r,400));}};
+
+/* ---------- the first question ---------- */
+const FR={step:'ask',text:'',recency:null,lucid:null,src:'typed'};
+function openFirst(){stopVoice();$('setOv').classList.remove('on');Object.assign(FR,{step:'ask',text:'',recency:null,lucid:null,src:'typed'});$('frOv').classList.add('on');frRender();}
+function frSay(a,b){$('frL1').textContent=a;$('frL2').textContent=b||'';$('frL2').hidden=!b;}
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+function frCheck(){const b=$('frNext');if(b)b.disabled=!FR.text.trim();}
+function frRender(){const B=$('frBody'),s=FR.step;$('fr').classList.toggle('small',s==='tell');let h='';
+  if(s==='ask'){frSay('Tell me about the last dream you remember.','I\'m Duerma, mi amor. Let\'s start with you.');
+    h='<div class="frSpacer"></div><button class="frBig gold" type="button" data-fr="yes">I remember one</button><button class="frBig ghost" type="button" data-fr="no">I can\'t remember</button><div class="frFine">It stays on this phone.</div>';}
+  else if(s==='tell'){frSay('Tell me, mi amor.','Anything: a place, a face, a feeling.');
+    h='<textarea id="frText" placeholder="I was back at the old house, and..." aria-label="The last dream you remember"></textarea><div class="frRow"><button class="frBig ghost" id="frVoice" type="button" data-fr="voice">'+MIC+'Say it</button><button class="frBig gold" id="frNext" type="button" data-fr="told" disabled>Next</button></div><button class="frBack" type="button" data-fr="back:ask">Back</button>';}
+  else if(s==='when'){frSay('How long ago was it?','Your best guess is fine.');
+    h='<div class="frSpacer"></div><div class="frGrid">'+Object.keys(RECENCY).map(k=>'<button class="frBig cream'+(FR.recency===k?' on':'')+'" type="button" data-fr="rec:'+k+'">'+esc(RECENCY[k].b)+'</button>').join('')+'</div><button class="frBack" type="button" data-fr="back:tell">Back</button>';}
+  else if(s==='lucid'){frSay('Did you become lucid in the dream?','Did you realize it was a dream while still inside?');
+    h='<div class="frSpacer"></div><button class="frBig gold" type="button" data-fr="luc:yes">Yes, I knew</button><button class="frBig cream" type="button" data-fr="luc:no">No</button><button class="frBig ghost" type="button" data-fr="luc:unsure">I\'m not sure</button><button class="frBack" type="button" data-fr="back:when">Back</button>';}
+  else if(s==='done'){if(FR.lucid==='yes')frSay('¡Eso! You\'ve been there before.','That dream is your first star, and it shines gold. We\'ll find the way back in.');
+    else frSay('Gracias, mi amor.','That dream is the first star in your dream sky. Now we learn the way back in.');
+    h='<div class="frSpacer"></div><button class="frBig gold" type="button" data-fr="sky">See your dream sky</button><button class="frBig ghost" type="button" data-fr="journal">Go to the journal</button>';}
+  else if(s==='none'){frSay('Ah. We need to get you back to dream land first then.','Tonight, before you sleep, tell yourself: I will remember my dream. I\'ll be here in the morning.');
+    h='<div class="frSpacer"></div><button class="frBig gold" type="button" data-fr="sky">Show me where we start</button><button class="frBig ghost" type="button" data-fr="journal">Go to the journal</button><button class="frBack" type="button" data-fr="back:ask">Back</button>';}
+  B.innerHTML=h;
+  const t=$('frText');if(t){t.value=FR.text;t.addEventListener('input',()=>{FR.text=t.value;frCheck();});frCheck();}}
+async function frClearFlags(){for(const e of entries)if(e.firstSample){e.firstSample=false;if(!isEmpty(e))await DB.put('entries',e);}}
+let frSaved=false;
+async function frCommit(){if(frSaved)return;frSaved=true;const now=Date.now();await frClearFlags();
+  if(FR.step==='none'){LS.set('first',{v:1,t:now,remembered:false});return;}
+  const R=RECENCY[FR.recency]||RECENCY.unsure;const day=new Date(now-R.d*86400000);day.setHours(7,0,0,0);
+  const e={id:uid(),created:Math.min(now,day.getTime()),text:FR.text.trim(),strokes:[],items:[],firstSample:true,recency:FR.recency||'unsure',
+    lucid:FR.lucid==='yes',lucidAnswer:FR.lucid||'unsure',recall:3,source:FR.src,dateApprox:FR.recency!=='last-night',updated:now};
+  entries.push(e);await DB.put('entries',e);LS.set('first',{v:1,t:now,remembered:true,entryId:e.id,recency:e.recency,lucid:e.lucidAnswer});}
+$('frBody').addEventListener('click',async e=>{const b=e.target.closest('[data-fr]');if(!b)return;const a=b.dataset.fr;
+  if(a==='yes'){FR.step='tell';frRender();setTimeout(()=>{try{$('frText').focus();}catch(x){}},80);}
+  else if(a==='no'){FR.step='none';frRender();}
+  else if(a==='voice'){if(listening)stopVoice();else startVoice('first');}
+  else if(a==='told'){if(!FR.text.trim())return;stopVoice();try{$('frText').blur();}catch(x){}FR.step='when';frRender();}
+  else if(a.startsWith('rec:')){FR.recency=a.slice(4);FR.step='lucid';frRender();}
+  else if(a.startsWith('luc:')){FR.lucid=a.slice(4);FR.step='done';frRender();}
+  else if(a.startsWith('back:')){stopVoice();FR.step=a.slice(5);frRender();}
+  else if(a==='sky'||a==='journal'){frSaved=false;await frCommit();$('frOv').classList.remove('on');renderList();header();
+    if(a==='sky')openMap();else{if(!$('map').hidden)closeMap();}}});
+$('askFirst').onclick=()=>openFirst();
+function firstNoteText(){const F=firstInfo();if(!F)return 'Not answered yet.';
+  return F.remembered?'Answered '+fmtDay(F.t)+': a dream from '+((RECENCY[F.recency]||{}).l||'some time ago')+', lucid: '+(F.lucid||'no')+'. Asking again makes the new answer your first dream; the old one stays in the journal.':
+    'Answered '+fmtDay(F.t)+': no dream remembered yet. That is your starting point in the dream sky.';}
 
 /* ---------- deckle: a torn-paper edge, a little different on every size ---------- */
 function deckle(){const b=$('book');const w=b.offsetWidth,h=b.offsetHeight;if(!w||!h)return;const j=()=>(Math.random()*2.4).toFixed(1),pts=[];
@@ -898,7 +1419,8 @@ function deckle(){const b=$('book');const w=b.offsetWidth,h=b.offsetHeight;if(!w
 let dkT=null;new ResizeObserver(()=>{clearTimeout(dkT);dkT=setTimeout(deckle,80);}).observe($('bookwrap'));deckle();
 
 /* ---------- start ---------- */
-(async function(){const ok=await DB.open();if(!ok)DB.warn();await loadEntries();renderList();plan();tick();})();
+(async function(){const ok=await DB.open();if(!ok)DB.warn();await loadEntries();renderList();plan();tick();
+  const q=location.search;if(!firstInfo()||/[?&]first\b/.test(q))openFirst();else if(/[?&]sky\b/.test(q))openMap();})();
 addEventListener('pagehide',()=>{saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
 </script>
