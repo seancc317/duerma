@@ -4,7 +4,7 @@
 
 **Your guide is Duerma.** She asks the questions, builds the plan, and checks in with one question all week: *Is this a dream?*
 
-▶ **[Hear Duerma say hello](images/duerma-says-hello.mp4)** (7 seconds, sound on): *"Buenas noches, mi amor. Is this a dream? Look at your hands."*
+▶ **[Hear Duerma say hello](images/duerma-says-hello.mp4)** (6 seconds, sound on): *"Buenas noches, mi amor. Is this a dream? Look at your hands."*
 
 A planner for one goal: **your first lucid dream, or your first one that lasts, within about 12 weeks.**
 
@@ -45,7 +45,7 @@ Fourteen badges, from First Light to First Lucid and Held It. Rules and image sl
 | reference/ | timeline, milestones, why people quit, first week, techniques, safety, badges |
 
 ## Extra: Duerma's companion app
-Not part of the planner the brief asks for. `extras/duerma-app.html` is a one-page phone app that pairs with it: Duerma's reality-check reminders through the day ("Is this a dream?") and a dream journal on paper, with typing, voice, freehand drawing, cloud-shaped text bubbles and pictures. Open it in Chrome on your phone. Everything stays on the device; nothing is uploaded. Reminders only arrive while the page is open or in the background.
+Not part of the planner the brief asks for. `extras/duerma-app.html` is a one-page phone app that pairs with it: Duerma's reality-check reminders through the day ("Is this a dream?") and a dream journal on paper, with typing, voice, freehand drawing, cloud-shaped text bubbles and pictures. Open it in Chrome on your phone: **https://cclabs.build/duerma** Everything stays on the device; nothing is uploaded. Reminders only arrive while the page is open or in the background.
 
 Already keep dreams in a notes app? **Import a dream** brings them in: set the date on the calendar (slide to the month, flip 19 or 20 and type the year), then paste, say it, or bring a .txt or .md file. It lands in the journal on that date.
 
